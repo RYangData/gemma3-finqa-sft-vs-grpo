@@ -1,0 +1,28 @@
+# secrets
+.env*
+!.env.example
+# python / notebooks
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+*.egg-info/
+.ipynb_checkpoints/
+# js / build
+node_modules/
+.next/
+dist/
+build/
+.vercel/
+# tools
+_private/
+.playwright-mcp/
+.claude/
+.firecrawl/
+.DS_Store
+# large data: download with scripts/download_data.sh, rebuild with data/0_pre_processing.ipynb
+data/raw/
+data/processed_datasets/
+outputs/
+checkpoints/
+*.safetensors
