@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+
+      - name: Install
+        run: pip install -r requirements-ci.txt
+
+      - name: Notebooks are valid nbformat v4
+        run: python scripts/validate_notebooks.py
+
+      # The two notebook exports (eval_program_full.py, train_program_full_FT.py) keep Colab
+      # `!pip` lines and are not plain Python, so only the standalone scripts are compiled.
+      - name: Scripts compile
+        run: |
+          python -m py_compile scripts/*.py data/convert_finqa_to_reasoning.py "eval_notebooks/Gemma3_(4B)_eval_program_grpo_eval.py"
+          bash -n scripts/download_data.sh
+
+      - name: Re-score saved predictions and check the README table
+        run: python scripts/check_results.py --check-readme
+
+      - name: GRPO re-score script reproduces the committed results file
+        run: |
+          python "eval_notebooks/Gemma3_(4B)_eval_program_grpo_eval.py"
+          git diff --exit-code -- data/evaluation_outputs/
